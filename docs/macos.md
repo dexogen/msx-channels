@@ -1,6 +1,7 @@
 # Запуск на Mac без Docker
 
-1. Откройте ** → Об этом Mac**. Для чипа Apple M выберите
+1. В левом верхнем углу экрана нажмите на логотип Apple и выберите **Об этом Mac**.
+   Для чипа Apple M выберите
    [msx-channels-macos-arm64.zip](https://github.com/dexogen/msx-channels/releases/latest/download/msx-channels-macos-arm64.zip), для процессора Intel -
    [msx-channels-macos-x64.zip](https://github.com/dexogen/msx-channels/releases/latest/download/msx-channels-macos-x64.zip). Требуется macOS 12 или новее.
 2. Распакуйте ZIP, перенесите **MSX Channels.app** в **Программы** и откройте
@@ -21,7 +22,7 @@
 
 ## Подключите телевизоры
 
-[Пошаговая настройка на LG с webOS](lg.md#3-настройте-телевизор)
+[Как установить и настроить Media Station X на телевизоре](tv.md#3-настройте-телевизор)
 
 На каждом телевизоре в той же сети откройте **Media Station X → Settings →
 Start Parameter → Setup**. Введите адрес из окна приложения вместе с портом,
