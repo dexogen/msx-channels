@@ -34,6 +34,24 @@ def test_discontinuity_sequence_survives_sliding_window():
     assert len(timeline.entries) < 105
 
 
+def test_hdr_init_map_tracks_source_and_sliding_window():
+    def hdr(key):
+        return Asset(key, Path(key), ((2.0, 'segment-000000.m4s'),), video_range='PQ')
+
+    timeline = Timeline(hdr('first'), now=100)
+    timeline.select(hdr('second'))
+    timeline.tick(101)
+    playlist = timeline.manifest('http://tv')
+    assert '#EXT-X-VERSION:7' in playlist
+    for key in ('first', 'second'):
+        index = playlist.index(f'#EXT-X-MAP:URI="http://tv/segments/{key}/init.mp4"')
+        assert index < playlist.index(f'http://tv/segments/{key}/segment-000000.m4s')
+    timeline.tick(140)
+    playlist = timeline.manifest('http://tv')
+    assert 'first' not in playlist
+    assert '#EXT-X-MAP:URI="http://tv/segments/second/init.mp4"' in playlist
+
+
 def test_source_tracks_actual_switch_even_for_identical_content():
     shared = asset('a')
     timeline = Timeline(shared, now=100, source='first.mp4')

@@ -64,13 +64,18 @@ class Timeline:
 
     def manifest(self, base: str):
         first = self.entries[0]
-        lines = ['#EXTM3U', '#EXT-X-VERSION:6', f'#EXT-X-TARGETDURATION:{self.target_duration}',
+        version = 6 if self.asset.video_range == 'SDR' else 7
+        lines = ['#EXTM3U', f'#EXT-X-VERSION:{version}', f'#EXT-X-TARGETDURATION:{self.target_duration}',
                  f'#EXT-X-MEDIA-SEQUENCE:{first.sequence}',
                  f'#EXT-X-DISCONTINUITY-SEQUENCE:{first.discontinuity - int(first.boundary)}',
                  '#EXT-X-INDEPENDENT-SEGMENTS']
+        mapped = None
         for entry in self.entries:
             if entry.boundary:
                 lines.append('#EXT-X-DISCONTINUITY')
+            if entry.segment.endswith('.m4s') and mapped != entry.asset:
+                lines.append(f'#EXT-X-MAP:URI="{base}/segments/{entry.asset}/init.mp4"')
+                mapped = entry.asset
             date = datetime.fromtimestamp(entry.start, timezone.utc).isoformat(timespec='milliseconds')
             lines += [f'#EXT-X-PROGRAM-DATE-TIME:{date}', f'#EXTINF:{entry.duration:.6f},',
                       f'{base}/segments/{entry.asset}/{entry.segment}']

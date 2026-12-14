@@ -17,6 +17,7 @@ class Library:
         self.store = None
         self.rows = {}
         self.timelines = {}
+        self.hdr_timelines = {}
         self.observed = {}
         self.variants = {}
         self.assets = {}
@@ -37,6 +38,7 @@ class Library:
         for identifier in list(self.timelines):
             if identifier not in self.rows:
                 del self.timelines[identifier]
+                self.hdr_timelines.pop(identifier, None)
 
     async def stop(self):
         tasks = self.tasks + [v['task'] for v in self.variants.values()]
@@ -112,8 +114,17 @@ class Library:
                         self.timelines[identifier] = Timeline(asset, source=row['video'])
                     else:
                         self.timelines[identifier].select(asset, source=row['video'])
-            for timeline in self.timelines.values():
+            for identifier, timeline in self.timelines.items():
                 timeline.tick()
+                hdr = timeline.asset.hdr
+                if hdr is None:
+                    self.hdr_timelines.pop(identifier, None)
+                elif identifier not in self.hdr_timelines:
+                    self.hdr_timelines[identifier] = Timeline(hdr, source=timeline.source)
+                else:
+                    hdr_timeline = self.hdr_timelines[identifier]
+                    hdr_timeline.select(hdr, source=timeline.source)
+                    hdr_timeline.tick()
             await asyncio.sleep(0.25)
 
     def channels(self):
@@ -121,18 +132,25 @@ class Library:
         for identifier, row in self.rows.items():
             variant = self.variants.get((row['video'], row['rotation']))
             timeline = self.timelines.get(identifier)
+            hdr = self.hdr_timelines.get(identifier)
             state = variant['state'] if variant else 'waiting'
             error = variant['error'] if variant else ''
             if row['video'] not in self.observed:
                 state, error = 'missing', 'Source file is missing; any already playing cached video is retained'
             if variant and variant.get('asset') and timeline:
-                state = 'running' if timeline.asset.key == variant['asset'].key else 'switching'
+                active = timeline.asset.key == variant['asset'].key and (not hdr or hdr.asset.key == timeline.asset.key)
+                state = 'running' if active else 'switching'
             result.append({**row, 'state': state, 'error': error, 'playing': timeline is not None,
+                           'hdr': hdr.asset.video_range if hdr else None,
                            'active_asset': timeline.asset.key if timeline else None})
         return result
 
     def videos(self):
-        return [{'file': name, 'title': Path(name).stem,
-                 'state': self.variants.get((name, 0), {}).get('state', 'settling'),
-                 'error': self.variants.get((name, 0), {}).get('error', '')}
-                for name in sorted(self.observed)]
+        result = []
+        for name in sorted(self.observed):
+            variant = self.variants.get((name, 0), {})
+            asset = variant.get('asset')
+            result.append({'file': name, 'title': Path(name).stem,
+                           'hdr': asset.hdr.video_range if asset and asset.hdr else None,
+                           'state': variant.get('state', 'settling'), 'error': variant.get('error', '')})
+        return result

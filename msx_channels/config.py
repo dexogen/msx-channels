@@ -20,6 +20,12 @@ class Settings:
     threads: int = 2
     prepare_jobs: int = 1
     max_upload_bytes: int = 2 * 1024 * 1024 * 1024
+    ffmpeg_dir: Path | None = None
+
+    def executable(self, name):
+        if self.ffmpeg_dir is None:
+            return name
+        return self.ffmpeg_dir / (name + '.exe' if os.name == 'nt' else name)
 
     @classmethod
     def from_env(cls):

@@ -159,7 +159,8 @@ def add_admin(app, settings, library):
         if not path.resolve().is_relative_to(settings.media.resolve()) or path.is_symlink():
             raise web.HTTPForbidden()
         in_use = [row['title'] for row in library.rows.values() if row['video'] == name
-                  or (row['id'] in library.timelines and library.timelines[row['id']].source == name)]
+                  or any(row['id'] in streams and streams[row['id']].source == name
+                         for streams in (library.timelines, library.hdr_timelines))]
         if in_use:
             raise web.HTTPConflict(text='Video is still used by: ' + ', '.join(in_use))
         try:

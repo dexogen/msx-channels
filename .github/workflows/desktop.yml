@@ -1,0 +1,58 @@
+name: Desktop
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-x64
+            runner: windows-2025
+          - target: macos-arm64
+            runner: macos-15
+          - target: macos-x64
+            runner: macos-15-intel
+          - target: linux-x64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build desktop ZIP
+        run: |
+          python -m pip install -r scripts/requirements-build.txt
+          python scripts/build_desktop.py ${{ matrix.target }}
+      - name: Test Windows bundle
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Expand-Archive dist/msx-channels-windows-x64.zip -DestinationPath unpacked
+          & 'unpacked/MSX Channels/runtime/python.exe' -I -B tests/test_desktop.py
+      - name: Test macOS bundle
+        if: runner.os == 'macOS'
+        run: |
+          ditto -x -k dist/msx-channels-${{ matrix.target }}.zip unpacked
+          'unpacked/MSX Channels.app/Contents/Resources/runtime/bin/python3.13' -I -B tests/test_desktop.py
+      - name: Test Linux bundle
+        if: runner.os == 'Linux'
+        run: |
+          unzip -q dist/msx-channels-linux-x64.zip -d unpacked
+          xvfb-run -a 'unpacked/MSX Channels/runtime/bin/python3.13' -I -B tests/test_desktop.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          archive: false
+          path: dist/msx-channels-${{ matrix.target }}.zip
+          if-no-files-found: error
