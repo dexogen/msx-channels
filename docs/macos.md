@@ -41,4 +41,4 @@ Start Parameter → Setup**. Введите адрес из окна прило�
 - При обновлении закройте приложение, замените приложение в **Программах** и откройте снова.
   Видео, база и кеш хранятся отдельно в `~/Library/Application Support/MSX Channels`.
 
-[Форматы и настройки](../README.md#форматы-видео) · [Запуск через Docker Compose](../README.md#запуск-через-docker-compose)
+[Форматы и настройки](docker.md#форматы-видео) · [Запуск через Docker Compose](docker.md)
